@@ -157,10 +157,6 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var
 #pause{min-width:70px;line-height:1.1}#pause b{font:700 26px/1 var(--h);display:block}#pause span{font-size:14px;color:var(--mut)}
 #sichern .go{flex:1;min-height:50px;border-radius:12px}
 
-/* Handyzeit und Verlauf */
-.zeit{font:700 48px/1 var(--h);margin:0 0 4px}
-.hz{display:grid;grid-template-columns:minmax(126px,auto) 1fr;gap:20px;align-items:end;margin-top:6px}
-.hz p{line-height:1.3}
 .chart{display:block;width:100%;overflow:visible}
 .chart text{fill:var(--mut);font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .chart .v{fill:var(--ink);font-weight:600;stroke:var(--bg);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
@@ -180,7 +176,6 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var
 .auf2{padding:0 0 18px}
 .wo .zeile{grid-template-columns:1fr auto}
 .wo dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:0 0 8px}.wo dd{margin:0;text-align:right;color:var(--mut)}.wo dt{overflow-wrap:anywhere}
-.apps{margin:10px 0 0;padding:0;list-style:none;max-width:560px}.apps li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
 
 /* Dialoge: Blatt von unten, am Computer in der Mitte */
 dialog{border:0;background:var(--bg);color:var(--ink);padding:22px 16px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:520px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;margin:auto auto 0}
@@ -248,7 +243,6 @@ ol{margin:0;padding-left:22px}ol li{padding:3px 0}
       </section>
       <div>
         <section><div class="sh"><h2>Gewohnheiten</h2><button class="txt" data-a="hneu">Neu</button></div><div id="hliste"></div></section>
-        <section><div class="sh"><h2>Handyzeit</h2><button class="txt" data-a="zeit">Eintragen</button></div><div id="zeit7"></div></section>
       </div>
     </div>
   </div>
@@ -264,7 +258,6 @@ ol{margin:0;padding-left:22px}ol li{padding:3px 0}
       </div>
       <div>
         <section><h2>Diese Woche</h2><div id="woche"></div></section>
-        <section><h2>Handyzeit</h2><div id="zeit28"></div></section>
         <section><h2>Trainings</h2><div id="wos"></div></section>
         <section><h2>Daten</h2><p class="mut" id="bstand" style="margin:6px 0 12px"></p><div class="row"><button data-a="backup">Backup speichern</button><button class="txt" data-a="laden">Backup laden</button></div><input type="file" id="datei" accept=".json,application/json" hidden></section>
       </div>
@@ -293,14 +286,6 @@ ol{margin:0;padding-left:22px}ol li{padding:3px 0}
   <div id="dhbM"><button type="button" class="del" data-a="hweg" style="margin-left:-10px">Gewohnheit löschen</button></div>
   <div class="fuss"><button type="button" data-a="zu">Abbrechen</button><button class="go">Gewohnheit speichern</button></div></form></dialog>
 
-<dialog id="dzt" aria-labelledby="dztT"><form method="dialog"><h2 id="dztT">Handyzeit eintragen</h2>
-  <label>Tag<input type="date" name="tag" required></label>
-  <div class="two"><label>Stunden<input name="h" inputmode="numeric" placeholder="0"></label><label>Minuten<input name="m" inputmode="numeric" placeholder="0"></label></div>
-  <label>Oder Text aus dem Kurzbefehl<textarea name="txt" placeholder="Instagram (54m)"></textarea></label>
-  <p class="mut" id="dztI" role="status" hidden></p>
-  <label>Tageslimit in Stunden, freiwillig<input name="limit" inputmode="decimal" placeholder="Kein Limit"></label>
-  <details><summary>Kurzbefehl einrichten</summary><ol><li>Kurzbefehle öffnen und auf + tippen.</li><li>Aktion «App- &amp; Websitedaten abrufen» suchen und den Tag wählen (ab iOS 26).</li><li>Aktion «In Zwischenablage kopieren» dahinter setzen.</li><li>Kurzbefehl starten, hierher wechseln und oben einfügen.</li></ol></details>
-  <div class="fuss"><button type="button" data-a="zu">Abbrechen</button><button class="go">Zeit speichern</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Rückgängig</button></div>
 </div>
 
@@ -319,14 +304,13 @@ const montag=s=>plus(s,-((tag(s).getDay()+6)%7));
 const datum=(s,o={weekday:'short',day:'numeric',month:'short'})=>tag(s).toLocaleDateString('de-CH',{...o,...(s.slice(0,4)!==heute().slice(0,4)&&{year:'numeric'})});
 const rel=s=>s===heute()?'Heute':s===plus(heute(),-1)?'Gestern':s===plus(heute(),1)?'Morgen':datum(s);
 const zahl=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?Math.round(n*100)/100:null};
-const dauer=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'};
 const tausend=n=>Math.round(n).toLocaleString('de-CH');
 
 /* ---------- Speicher ---------- */
 // Startwerte aus deiner Gym-Notiz: Name, Sätze, Wiederholungen, kg (null = Körpergewicht)
 const START=[['Leg Press',3,8,103],['Leg Extensions',3,8,85.5],['Pull-ups',3,8,null],['Incline Bench Press',3,8,41.5],['Flys',3,8,64.5],['Low Row',3,8,70],['Shoulder Press',3,8,45],['Triceps Pushdown',3,8,28.7],['Bizepscurls am Kabelturm',3,8,25]];
-const leer=()=>({v:1,ex:START.map(([name,sets,reps,kg],i)=>({id:'e'+(i+1),name,sets,reps,kg,step:2.5})),wo:[],td:[],hb:[],st:{},dl:{},limit:null,backup:null,draft:{id:null,date:null,last:null,sets:{}}});
-const pruef=o=>{if(!o||typeof o!=='object'||!Array.isArray(o.ex)||!Array.isArray(o.wo)||!Array.isArray(o.td))return null;const r={...leer(),...o};return Array.isArray(r.hb)&&r.st&&r.dl&&r.draft?.sets?r:null};
+const leer=()=>({v:1,ex:START.map(([name,sets,reps,kg],i)=>({id:'e'+(i+1),name,sets,reps,kg,step:2.5})),wo:[],td:[],hb:[],dl:{},backup:null,draft:{id:null,date:null,last:null,sets:{}}});
+const pruef=o=>{if(!o||typeof o!=='object'||!Array.isArray(o.ex)||!Array.isArray(o.wo)||!Array.isArray(o.td))return null;const r={...leer(),...o};delete r.st;delete r.limit;return Array.isArray(r.hb)&&r.dl&&r.draft?.sets?r:null};
 let S,ansicht='heute',offen=null,edit=null,undo=null,tt;
 const lies=()=>{try{return pruef(JSON.parse(localStorage.getItem(KEY)))}catch{return null}};
 function warn(t){$('warn').textContent=t;$('warn').hidden=!t}
@@ -435,32 +419,12 @@ function zeigHb(){const t=heute(),L=Array.from({length:7},(_,i)=>plus(t,i-6));
     +(S.hb.length?'':IDEEN.map(s=>`<div class="pl"><button class="p" data-a="hidee" data-n="${s}" aria-label="${s} hinzufügen">${PLUS}</button><button class="n" data-a="hidee" data-n="${s}" tabindex="-1">${s}</button></div>`).join(''))
     +'</div>'}
 
-/* ---------- Handyzeit ---------- */
-const DR=/((?:\d+\s*(?:stunden?|std\.?|hours?|hrs?\.?|h)(?![a-zäöü])[\s,]*(?:und\s+)?)?(?:\d+\s*(?:minuten?|min\.?|mins?|m)(?![a-zäöü])[\s,]*(?:und\s+)?)?(?:\d+\s*(?:sekunden?|sek\.?|secs?\.?|s)(?![a-zäöü]))?)\s*[)\]]?\s*$/i;
-function lesen(txt){const apps=[];let total=null;
-  for(const z of txt.split(/\n|;/)){const l=z.trim(),m=l.match(DR);if(!m||!m[1])continue;const t=m[1],f=r=>+(t.match(r)?.[1]||0),min=f(/(\d+)\s*(?:st|h)/i)*60+f(/(\d+)\s*m/i)+f(/(\d+)\s*s(?!t)/i)/60,name=l.slice(0,m.index).replace(/[\s(\[:–—-]+$/,'').trim();
-    if(!name||/^(gesamt|total|summe|bildschirmzeit|screen ?time)/i.test(name)){total=min;continue}
-    if(/^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/?$/i.test(name))continue; // Webseiten stecken schon in der Zeit des Browsers
-    apps.push([name,Math.round(min)])}
-  apps.sort((a,b)=>b[1]-a[1]);if(total===null&&!apps.length)return null;return{min:Math.round(total??apps.reduce((a,x)=>a+x[1],0)),apps:apps.slice(0,5)}}
-// Balken ruhig, heute kräftig, nur der Teil über dem Limit rot
-function balken(id,n,H){const t=heute(),T=Array.from({length:n},(_,i)=>plus(t,i-n+1)),v=T.map(d=>S.st[d]?.min),da=v.filter(x=>x!=null);if(!da.length)return'';
-  const W=$(id).clientWidth||340,L=S.limit?S.limit*60:0,mx=Math.max(...da,L,60),b=W/n,U=H-26,Y=m=>U-m/mx*(U-8),g=b>30?8:b>16?5:3,c=n>7?2:4;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Handyzeit der letzten ${n} Tage">`+T.map((d,i)=>{const m=v[i],x=i*b+(i?g/2:0),w=b-(i&&i<n-1?g:g/2),f=d===t?'act':'ruhig';
-    return (m!=null?`<g><title>${esc(datum(d))}: ${dauer(m)}</title><rect x="${x}" y="${Y(L?Math.min(m,L):m)}" width="${w}" height="${Math.max(2,U-Y(L?Math.min(m,L):m))}" rx="${c}" fill="var(--${f})"/>${L&&m>L?`<rect x="${x}" y="${Y(m)}" width="${w}" height="${Math.max(2,Y(L)-Y(m)-2)}" rx="${c}" fill="var(--red)"/>`:''}</g>`:`<rect x="${x}" y="${U-3}" width="${w}" height="3" rx="1.500" fill="var(--spur)"/>`)
-    +(n<=7?`<text x="${x+w/2}" y="${H-5}" text-anchor="middle"${d===t?' style="fill:var(--ink);font-weight:600"':''}>${tag(d).toLocaleDateString('de-CH',{weekday:'short'}).slice(0,2)}</text>`:i%7===0?`<text x="${x}" y="${H-5}">${tag(d).toLocaleDateString('de-CH',{day:'numeric',month:'numeric'})}</text>`:'')}).join('')+'</svg>'}
-function zeigZeit(){const d=[heute(),plus(heute(),-1)].find(d=>S.st[d]),e=d&&S.st[d],el=$('zeit7');
-  if(!Object.keys(S.st).length)return el.innerHTML='<p class="leer">Trag am Abend ein, wie lange du am Handy warst. Die Zahl steht unter Einstellungen, Bildschirmzeit.</p>';
-  const h=e?Math.floor(e.min/60)+':'+String(e.min%60).padStart(2,'0')+' h':'–';
-  el.innerHTML=`<div class="hz"><div><p class="zeit num">${h}</p><p class="mut">${e?rel(d):'Heute noch nichts eingetragen'}${e&&S.limit?(e.min>S.limit*60?`<br><span style="color:var(--red)">${dauer(e.min-S.limit*60)} zu viel</span>`:`<br>${dauer(S.limit*60-e.min)} übrig`):''}</p></div><div id="z7c"></div></div>`+(e?.apps?.length?`<ul class="apps num">${e.apps.slice(0,3).map(a=>`<li><span>${esc(a[0])}</span><span class="mut">${dauer(a[1])}</span></li>`).join('')}</ul>`:'');
-  $('z7c').innerHTML=balken('z7c',7,124)}
-
 /* ---------- Verlauf ---------- */
 let kOffen=null,wOffen=null,alleWo=false;
 const menge=w=>w.en.reduce((a,e)=>a+e.sets.reduce((a,s)=>a+(s.kg||0)*s.r,0),0);
-function zeigWoche(){const mo=montag(heute()),W=m=>{const b=plus(m,7),in_=d=>d>=m&&d<b,z=Object.entries(S.st).filter(([d])=>in_(d)).map(x=>x[1].min);return[S.wo.filter(x=>in_(x.date)).reduce((a,w)=>a+menge(w),0),Object.entries(S.dl).filter(([d])=>in_(d)).reduce((a,x)=>a+x[1],0),S.hb.reduce((a,h)=>a+Object.keys(h.log).filter(in_).length,0),z.length?z.reduce((a,b)=>a+b)/z.length:0]};
-  const a=W(mo),b=W(plus(mo,-7)),F=[n=>tausend(n)+' kg',String,String,n=>n?dauer(n):'–'];
-  $('woche').innerHTML=![...a,...b].some(Boolean)?'<p class="leer">Hier vergleichst du bald diese Woche mit der letzten.</p>':'<p class="mut" style="margin-top:4px">Der Strich zeigt die ganze letzte Woche.</p>'+['Gewicht bewegt','To-dos erledigt','Gewohnheiten','Handyzeit pro Tag'].map((n,i)=>{const mx=Math.max(a[i],b[i])||1;return `<div class="vg num"><div><span>${n}</span><b>${F[i](a[i])}</b></div><div class="balken" role="img" aria-label="Letzte Woche ${F[i](b[i])}">${a[i]?`<i style="width:${a[i]/mx*100}%"></i>`:''}${b[i]?`<u style="left:${b[i]/mx*100}%" title="Letzte Woche ${F[i](b[i])}"></u>`:''}</div></div>`}).join('')}
+function zeigWoche(){const mo=montag(heute()),W=m=>{const b=plus(m,7),in_=d=>d>=m&&d<b;return[S.wo.filter(x=>in_(x.date)).reduce((a,w)=>a+menge(w),0),Object.entries(S.dl).filter(([d])=>in_(d)).reduce((a,x)=>a+x[1],0),S.hb.reduce((a,h)=>a+Object.keys(h.log).filter(in_).length,0)]};
+  const a=W(mo),b=W(plus(mo,-7)),F=[n=>tausend(n)+' kg',String,String];
+  $('woche').innerHTML=![...a,...b].some(Boolean)?'<p class="leer">Hier vergleichst du bald diese Woche mit der letzten.</p>':'<p class="mut" style="margin-top:4px">Der Strich zeigt die ganze letzte Woche.</p>'+['Gewicht bewegt','To-dos erledigt','Gewohnheiten'].map((n,i)=>{const mx=Math.max(a[i],b[i])||1;return `<div class="vg num"><div><span>${n}</span><b>${F[i](a[i])}</b></div><div class="balken" role="img" aria-label="Letzte Woche ${F[i](b[i])}">${a[i]?`<i style="width:${a[i]/mx*100}%"></i>`:''}${b[i]?`<u style="left:${b[i]/mx*100}%" title="Letzte Woche ${F[i](b[i])}"></u>`:''}</div></div>`}).join('')}
 function reiheVon(id){const raw=S.wo.flatMap(w=>w.en.filter(e=>e.ex===id).map(e=>({d:w.date,s:e.sets}))).reverse(),k=raw.some(p=>p.s.some(s=>s.kg>0));return{k,u:k?' kg':' Wdh.',P:raw.map(p=>({d:p.d,v:Math.max(...p.s.map(s=>k?s.kg||0:s.r))})).slice(-40)}}
 function linie(P,W,H,l,o,u){const v=P.map(p=>p.v),hi=Math.max(...v),lo=Math.min(...v),sa=hi-lo,t=P.map(p=>+tag(p.d)),sp=t[t.length-1]-t[0];return{hi,X:i=>sp?l+(t[i]-t[0])/sp*(W-2*l):W/2,Y:n=>sa?H-u-(n-lo)/sa*(H-o-u):(H-u+o)/2,sp}}
 function zeigKraft(){const m=new Map(S.ex.map(x=>[x.id,x.name]));S.wo.forEach(w=>w.en.forEach(e=>m.has(e.ex)||m.set(e.ex,e.name)));
@@ -472,8 +436,6 @@ function zeigKraft(){const m=new Map(S.ex.map(x=>[x.id,x.name]));S.wo.forEach(w=
     return h+'</div>'}).join('')||'<p class="leer">Nach deinem ersten Training siehst du hier für jede Übung, wie du stärker wirst.</p>'}
 function zeigWo(){const L=alleWo?S.wo:S.wo.slice(0,6);$('wos').innerHTML=L.map(w=>{const o=wOffen===w.id,n=w.en.reduce((a,e)=>a+e.sets.length,0),kg=menge(w);return `<article class="wo" data-w="${esc(w.id)}"><button class="zeile num" data-a="wauf" aria-expanded="${o}"><span><h3>${esc(rel(w.date))}</h3><small>${w.en.length} ${w.en.length===1?'Übung':'Übungen'}, ${n} ${n===1?'Satz':'Sätze'}</small></span><b>${kg?tausend(kg)+' kg':''}</b></button>${o?`<div class="auf2"><dl class="num">${w.en.map(e=>`<dt>${esc(e.name)}</dt><dd>${esc(kurz(e.sets))}</dd>`).join('')}</dl><div class="row"><button data-a="wedit">Ändern</button><button class="del" data-a="wweg">Löschen</button></div></div>`:''}</article>`}).join('')+(S.wo.length>L.length?`<button class="txt" data-a="walle" style="margin:6px 0 0 -10px">Alle ${S.wo.length} zeigen</button>`:'')||'<p class="leer">Noch kein Training gespeichert.</p>'}
 function zeigVerlauf(){zeigKraft();zeigWoche();zeigWo();
-  const v=Array.from({length:28},(_,i)=>S.st[plus(heute(),-i)]?.min).filter(x=>x!=null);
-  $('zeit28').innerHTML=v.length?`<p class="zeit num" style="margin-top:8px">${dauer(v.reduce((a,b)=>a+b)/v.length)}</p><p class="mut" style="margin-bottom:10px">pro Tag in den letzten 4 Wochen</p>${balken('zeit28',28,140)}`:'<p class="leer">Sobald du Handyzeit einträgst, siehst du hier vier Wochen.</p>';
   $('bstand').textContent='Alles liegt nur auf diesem Gerät. '+(S.backup?'Letztes Backup: '+rel(S.backup)+'.':'Du hast noch kein Backup gemacht.')}
 
 /* ---------- Backup ---------- */
@@ -492,11 +454,6 @@ const schieb=n=>{const i=S.ex.findIndex(y=>y.id===edit.id),j=i+n;if(S.ex[j]){[S.
 $('dtd').querySelector('form').onsubmit=()=>{const f=F('dtd'),t=f.text.value.trim();if(!t)return;Object.assign(edit,{text:t,rep:+f.rep.value||null,prio:f.prio.checked,due:f.due.value||(f.rep.value?heute():null)});sichern();zeig()};
 function dlgHb(h){edit=h;const f=F('dhb');$('dhbT').textContent=h?'Gewohnheit ändern':'Neue Gewohnheit';f.name.value=h?.name||'';f.gestern.checked=!!h?.log[plus(heute(),-1)];$('dhbG').hidden=$('dhbM').hidden=!h;$('dhb').showModal()}
 $('dhb').querySelector('form').onsubmit=()=>{const f=F('dhb'),n=f.name.value.trim();if(!n)return;if(edit){edit.name=n;const g=plus(heute(),-1);if(f.gestern.checked)edit.log[g]=1;else delete edit.log[g]}else S.hb.push({id:uid(),name:n,log:{}});sichern();zeig()};
-let gelesen=null;
-function zeitFeld(){const f=F('dzt'),e=S.st[f.tag.value];gelesen=null;f.txt.value='';$('dztI').hidden=true;f.h.value=e?Math.floor(e.min/60):'';f.m.value=e?e.min%60:''}
-F('dzt').tag.onchange=zeitFeld;
-F('dzt').txt.oninput=()=>{const f=F('dzt');gelesen=lesen(f.txt.value);$('dztI').hidden=!f.txt.value.trim();$('dztI').textContent=gelesen?`${gelesen.apps.length?'Erkannt: '+gelesen.apps.slice(0,3).map(a=>a[0]).join(', ')+'. ':''}Zusammen ${dauer(gelesen.min)}.`:'Darin finde ich keine Zeiten. Trag Stunden und Minuten von Hand ein.';if(gelesen){f.h.value=Math.floor(gelesen.min/60);f.m.value=gelesen.min%60}};
-$('dzt').querySelector('form').onsubmit=()=>{const f=F('dzt'),d=f.tag.value,leerF=!f.h.value.trim()&&!f.m.value.trim(),min=Math.min(1440,Math.round((zahl(f.h.value)||0)*60+(zahl(f.m.value)||0)));S.limit=zahl(f.limit.value)||null;if(leerF)delete S.st[d];else S.st[d]={min,apps:gelesen&&gelesen.min===min?gelesen.apps:S.st[d]?.min===min?S.st[d].apps:[]};sichern();zeig()};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)d.close()}});
 
 /* ---------- Klicks ---------- */
@@ -508,7 +465,6 @@ const A={
   hok:b=>{const h=finde(S.hb,b,'h'),t=heute();if(h.log[t])delete h.log[t];else h.log[t]=1;sichern();zeig();[...document.querySelectorAll('[data-h]')].find(x=>x.dataset.h===h.id)?.querySelector('.p').focus({preventScroll:true})},
   hneu:()=>dlgHb(null),hedit:b=>dlgHb(finde(S.hb,b,'h')),hidee:b=>{S.hb.push({id:uid(),name:b.dataset.n,log:{}});sichern();zeig()},
   hweg:()=>{$('dhb').close();mitUndo('Gewohnheit gelöscht',()=>S.hb=S.hb.filter(x=>x!==edit))},
-  zeit:()=>{const f=F('dzt');f.tag.max=heute();f.tag.value=new Date().getHours()<12?plus(heute(),-1):heute();f.limit.value=S.limit??'';zeitFeld();$('dzt').showModal()},
   exneu:()=>dlgEx(null),exhoch:()=>schieb(-1),exrunter:()=>schieb(1),
   exweg:()=>{$('dex').close();mitUndo('Übung entfernt. Dein Verlauf bleibt.',()=>{S.ex=S.ex.filter(x=>x.id!==edit.id);delete S.draft.sets[edit.id]})},
   verwerfen:()=>mitUndo('Eingaben verworfen',()=>{S.draft=neuerDraft();offen=null}),fertig:speichern,
@@ -541,7 +497,7 @@ function kopf(){const t=heute(),mo=montag(t);let h;
     h=`<h1>Verlauf</h1><p class="sub">${S.wo.length?(n===1?'1 Training':(n||'Noch kein')+(n?' Trainings':' Training'))+' diese Woche, '+S.wo.length+' insgesamt':'Jedes Training legt hier eine Scheibe auf.'}</p><div class="kal"><span></span>${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')}${[-28,-21,-14,-7,0].map(o=>{const m=plus(mo,o);return `<span class="num">${tag(m).toLocaleDateString('de-CH',{day:'numeric',month:'numeric'})}</span>`+Array.from({length:7},(_,i)=>{const d=plus(m,i),w=S.wo.filter(w=>w.date===d),j=d===t?' jetzt':'';return w.length?`<button class="${j}" data-a="kal" data-d="${d}" aria-label="Training ${esc(rel(d))}"><i style="--d:${Math.round(18+18*Math.sqrt(Math.min(1,w.reduce((a,x)=>a+menge(x),0)/mx)))}px"></i></button>`:`<span class="t${j}${d>t?' zu':''}"></span>`}).join('')}).join('')}</div>`}
   $('kopf').innerHTML=h}
 function zeig(){for(const v of['heute','training','verlauf'])$(v).hidden=v!==ansicht;document.querySelectorAll('nav button').forEach(b=>b.dataset.go===ansicht?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  kopf();leiste();if(ansicht==='heute'){zeigTd();zeigHb();zeigZeit()}else if(ansicht==='training')zeigEx();else zeigVerlauf()}
+  kopf();leiste();if(ansicht==='heute'){zeigTd();zeigHb()}else if(ansicht==='training')zeigEx();else zeigVerlauf()}
 function geh(v){ansicht=v;zeig();scrollTo(0,0);try{history.replaceState(null,'','#'+v)}catch{}}
 
 S=lies();
